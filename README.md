@@ -7,8 +7,8 @@ A production-grade banking transaction system backend built with **Node.js**, **
  **🌐 Live API:** `https://backend-ledger-widn.onrender.com/`
 
 <p align="center">
-  <img src="./images/Screenshot%202026-06-03%20212127.png" width="600" alt="Project Overview"/>
-</p>
+  <img src="./images/Server%20image.png" width="600" alt="Project Overview"/>
+</p>g
 
 
  ---
@@ -246,13 +246,14 @@ Content-Type: application/json
 ```
 
 **Register — `201 Created`**
-![Register](./images/Screenshot%202026-06-03%20212416.png)
+![Register](./images/Register.png)
 
 **Login — `200 OK`**
-![Login](./images/Screenshot%202026-06-03%20212433.png)
+![Login](./images/Login.png)
 
 **📧 Email Notification on Registration**
-![Email Notification](./images/Screenshot%202026-06-03%20212512.png)
+![Email Notification](./images/SignIn%20Mail.png)
+
 
 ---
 
@@ -296,10 +297,10 @@ Authorization: Bearer <token>
 ```
 
 **Create Account — `201 Created`**
-![Create Account](./images/Screenshot%202026-06-03%20213420.png)
+![Create Account](./images/Account%20Creation.png)
 
 **Get Balance — `200 OK`**
-![Get Balance](./images/Screenshot%202026-06-03%20214446.png)
+![Get Balance](./images/Get%20Balance.png)
 
 ---
 
@@ -349,13 +350,13 @@ Content-Type: application/json
 ```
 
 **Initial Funds — `201 Created`**
-![Initial Funds](./images/Screenshot%202026-06-03%20213908.png)
+![Initial Funds](./images/Initial%20Fund%20Creation.png)
 
 **Transfer Funds — `201 Created`**
-![Transfer](./images/Screenshot%202026-06-03%20215215.png)
+![Transfer](./images/Transaction.png)
 
 **📧 Email Alert on Transfer**
-![Transaction Email](./images/Screenshot%202026-06-03%20215932.png)
+![Transaction Email](./images/Transaction%20mail.png)
 
 ---
 
