@@ -9,6 +9,10 @@ const app = express()
 app.use(express.json())
 app.use(cookieparser())
 
+app.get("/", (req, res) => {
+    res.send("Ledger service is up and running")
+})
+
 app.use('/api/auth', authRoutes)
 app.use('/api/account', accountRoutes)
 app.use('/api/transaction', transactionRoutes)
