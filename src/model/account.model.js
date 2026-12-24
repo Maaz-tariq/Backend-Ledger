@@ -21,6 +21,10 @@ const accountSchema = new mongoose.Schema(
       required: [true, 'Currency is required'],
       default: 'INR',
     },
+    txnSeq: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,
@@ -29,8 +33,8 @@ const accountSchema = new mongoose.Schema(
 
 accountSchema.index({ user: 1, status: 1 });
 
-accountSchema.methods.getBalance = async function () {
-  const balanceData = await ledgerModel.aggregate([
+accountSchema.methods.getBalance = async function (session) {
+  const aggregate = ledgerModel.aggregate([
     { $match: { account: this._id } },
     {
       $group: {
@@ -54,6 +58,12 @@ accountSchema.methods.getBalance = async function () {
       },
     },
   ]);
+
+  if (session) {
+    aggregate.session(session);
+  }
+
+  const balanceData = await aggregate;
 
   if (balanceData.length === 0) {
     return 0;

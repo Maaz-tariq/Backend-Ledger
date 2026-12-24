@@ -35,7 +35,7 @@ const ledgerSchema = new mongoose.Schema({
 })
 
 function preventLedgerModification() {
-    throw new error("Ledger entries are immutable and cannot be modified or deleted")
+    throw new Error("Ledger entries are immutable and cannot be modified or deleted")
 }
 
 ledgerSchema.pre('findOneAndUpdate', preventLedgerModification)

@@ -8,9 +8,21 @@ const userModel = require('../model/user.model')
 async function createTransaction(req, res) {
     const { toAccount , fromAccount, amount, idempotencyKey } = req.body
 
-    if(!toAccount || !fromAccount || !amount ||  !idempotencyKey) {
-        return res.status(401).json({
-            message: 'toAccount ,fromAccount ,amount, idempotencyKey are required'
+    if(!toAccount || !fromAccount || amount === undefined || !idempotencyKey) {
+        return res.status(400).json({
+            message: 'toAccount, fromAccount, amount, idempotencyKey are required'
+        })
+    }
+
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
+        return res.status(400).json({
+            message: 'Amount must be a positive finite number'
+        })
+    }
+
+    if (fromAccount === toAccount) {
+        return res.status(400).json({
+            message: 'fromAccount and toAccount cannot be the same'
         })
     }
 
@@ -25,6 +37,12 @@ async function createTransaction(req, res) {
     if( !toUserAccount ||  !fromUserAccount) {
         return res.status(401).json({
             message : 'Invalid inAccount or fromAccount'
+        })
+    }
+
+    if (!fromUserAccount.user.equals(req.user._id)) {
+        return res.status(403).json({
+            message: 'You are not authorized to transfer from this account'
         })
     }
 
@@ -66,53 +84,60 @@ async function createTransaction(req, res) {
         })
     }
 
-    //Fetch sender balance
-    const balance = await fromUserAccount.getBalance()
+    const session = await mongoose.startSession()
+    let transaction
+    try {
+        await session.withTransaction(async () => {
+            // Serialize concurrent debits from the same sender account
+            await accountModel.updateOne(
+                { _id: fromAccount },
+                { $inc: { txnSeq: 1 } },
+                { session }
+            )
 
-    if(balance < amount) {
-        return res.status(401).json({
-            message: 'Insufficiennt balance'
+            const balance = await fromUserAccount.getBalance(session)
+            if (balance < amount) {
+                const err = new Error('Insufficient balance')
+                err.statusCode = 400
+                throw err
+            }
+
+            transaction = new transactionModel({
+                fromAccount,
+                toAccount,
+                amount,
+                idempotencyKey,
+                status: 'PENDING'
+            })
+
+            await ledgerModel.create([{
+                account: fromAccount,
+                amount: amount,
+                transaction: transaction._id,
+                type: 'DEBITED'
+            }], { session })
+
+            await ledgerModel.create([{
+                account: toAccount,
+                amount: amount,
+                transaction: transaction._id,
+                type: 'CREDITED'
+            }], { session })
+
+            transaction.status = 'COMPLETED'
+            await transaction.save({ session })
         })
+    } catch (err) {
+        if (err.statusCode) {
+            return res.status(err.statusCode).json({ message: err.message })
+        }
+        return res.status(500).json({ message: err.message || 'Transaction failed' })
+    } finally {
+        await session.endSession()
     }
 
-    const session = await mongoose.startSession()
-    session.startTransaction()
-
-    const transaction = new transactionModel({
-        fromAccount,
-        toAccount,
-        amount,
-        idempotencyKey,
-        status : 'PENDING'
-    })
-
-    const debitLedgerEntry = await ledgerModel.create([{
-        account: fromAccount,
-        amount: amount,
-        transaction: transaction._id,
-        type: 'DEBITED'
-    }], { session })
-
-    (()=>{
-        return new Promise((resolve) => setTimeout(resolve, 100 * 1000))
-    })()
-
-    const creditLedgerEntry = await ledgerModel.create([{
-        account: toAccount,
-        amount: amount,
-        transaction: transaction._id,
-        type: 'CREDITED'
-    }], { session })
-
-    transaction.status = 'COMPLETED'
-    await transaction.save({ session })
-
-    await session.commitTransaction()
-    session.endSession()
-
-
     // Email Notifications
-    await emailService.sentTransactionEmail(req.user.email, req.user.name, amount, toAccount)
+    await emailService.sentTransactionEmail(req.user.email, amount, req.user.name, toAccount)
 
     return res.status(200).json({
         message: 'Transaction processed successfully',

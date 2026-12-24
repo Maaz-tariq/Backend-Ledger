@@ -109,13 +109,13 @@ The Backend Ledger Team`;
 }
 
 async function sentTransactionEmail(userEmail, amount, name, toAccount) {
-  const subject = `Transaction Successful: $${amount}`;
+  const subject = `Transaction Successful: ₹${amount}`;
   const text = `Hello ${name},
 
 Your transaction has been completed successfully.
 
 Transaction Details:
-- Amount: $${amount}
+- Amount: ₹${amount}
 - Recipient Account: ${toAccount}
 - Status: Successful
 
@@ -135,7 +135,7 @@ The Backend Ledger Team`;
       <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;margin-bottom:20px;">
         <tr>
           <td style="padding:12px 16px;font-size:14px;color:#6b7280;border-bottom:1px solid #e5e7eb;">Amount</td>
-          <td align="right" style="padding:12px 16px;font-size:14px;font-weight:600;color:#111827;border-bottom:1px solid #e5e7eb;">$${amount}</td>
+          <td align="right" style="padding:12px 16px;font-size:14px;font-weight:600;color:#111827;border-bottom:1px solid #e5e7eb;">₹${amount}</td>
         </tr>
         <tr>
           <td style="padding:12px 16px;font-size:14px;color:#6b7280;border-bottom:1px solid #e5e7eb;">Recipient Account</td>
@@ -160,13 +160,13 @@ The Backend Ledger Team`;
 }
 
 async function sentTransactionFail(userEmail, amount, name, toAccount, reason = 'We could not complete your request at this time.') {
-  const subject = `Transaction Failed: $${amount}`;
+  const subject = `Transaction Failed: ₹${amount}`;
   const text = `Hello ${name},
 
 We were unable to process your transaction. No funds have been permanently debited from your account.
 
 Transaction Details:
-- Amount: $${amount}
+- Amount: ₹${amount}
 - Recipient Account: ${toAccount}
 - Status: Failed
 - Reason: ${reason}
@@ -187,7 +187,7 @@ The Backend Ledger Team`;
       <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#fef2f2;border:1px solid #fecaca;border-radius:8px;margin-bottom:20px;">
         <tr>
           <td style="padding:12px 16px;font-size:14px;color:#7f1d1d;border-bottom:1px solid #fecaca;">Amount</td>
-          <td align="right" style="padding:12px 16px;font-size:14px;font-weight:600;color:#111827;border-bottom:1px solid #fecaca;">$${amount}</td>
+          <td align="right" style="padding:12px 16px;font-size:14px;font-weight:600;color:#111827;border-bottom:1px solid #fecaca;">₹${amount}</td>
         </tr>
         <tr>
           <td style="padding:12px 16px;font-size:14px;color:#7f1d1d;border-bottom:1px solid #fecaca;">Recipient Account</td>
