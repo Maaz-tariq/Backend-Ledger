@@ -155,6 +155,12 @@ async  function createInitialFundsController(req, res) {
         })
     }
 
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
+        return res.status(400).json({
+            message: 'Amount must be a finite number greater than 0'
+        })
+    }
+
     const toUserAccount = await accountModel.findOne({
         _id: toAccount
     })
@@ -176,35 +182,41 @@ async  function createInitialFundsController(req, res) {
     }
 
     const session = await mongoose.startSession()
-    session.startTransaction()
+    let transaction
+    try {
+        await session.withTransaction(async () => {
+            transaction = new transactionModel({
+                fromAccount: fromUserAccount._id,
+                toAccount,
+                amount,
+                idempotencyKey,
+                status: 'PENDING'
+            })
 
-    const transaction = new transactionModel({
-        fromAccount: fromUserAccount._id,
-        toAccount,
-        amount,
-        idempotencyKey,
-        status: 'PENDING'
-    })
+            const debitLedgerEntry = await ledgerModel.create([{
+                account: fromUserAccount._id,
+                amount: amount,
+                transaction: transaction._id,
+                type: 'DEBITED'
+            }], {session})
 
-    const debitLedgerEntry = await ledgerModel.create([{
-        account: fromUserAccount._id,
-        amount: amount,
-        transaction: transaction._id,
-        type: 'DEBITED'
-    }], {session})
+            const creditLedgerEntry = await ledgerModel.create([{
+                account: toAccount,
+                amount: amount,
+                transaction: transaction._id,
+                type: 'CREDITED'
+            }], {session})
 
-    const creditLedgerEntry = await ledgerModel.create([{
-        account: toAccount,
-        amount: amount,
-        transaction: transaction._id,
-        type: 'CREDITED'
-    }], {session})
-
-    transaction.status = 'COMPLETED'
-    await transaction.save({session})
-
-    await session.commitTransaction()
-    session.endSession()
+            transaction.status = 'COMPLETED'
+            await transaction.save({session})
+        })
+    } catch (err) {
+        return res.status(500).json({
+            message: err.message || 'Initial funds transaction failed'
+        })
+    } finally {
+        await session.endSession()
+    }
 
     return res.status(200).json({
         message: 'Initial transaction funds completed successfully',
